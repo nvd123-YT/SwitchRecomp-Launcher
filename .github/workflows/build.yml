@@ -5,14 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 
-# CI never contains game data (legally it cannot): it builds the engine runtimes,
-# the launcher tool (bundled with its SDL libs, fonts, runtime and engine sources)
-# and hactool for every OS. When a checkout DOES have game/ (maintainer's private
-# run, e.g. a self-hosted runner with the ${{ vars }} below), it also recompiles
-# the game and packages full releases, and a v* tag attaches everything.
-# Pre-build the full game packages in CI: point vars.SWITCHRECOMP_MACOS_RUNNER /
-# SWITCHRECOMP_LINUX_RUNNER at self-hosted runners that have game/ in the workspace
-# (checkout uses clean: false so the untracked game/ dump survives).
+# Builds the engine runtimes, the launcher tool (bundled with its SDL libs, fonts,
+# runtime and engine sources so it can recompile any game) and hactool for every OS.
+# A v* tag attaches the launcher bundles to a release. No game data anywhere.
 
 jobs:
   macos:
@@ -40,12 +35,6 @@ jobs:
           python3 scripts/package_launcher.py --platform macos --tool dist/SwitchRecomp \
             --runtime engine/bin/runtime_macos_sdl2 --libdir dist/tool-libs --engine engine \
             --out dist/SwitchRecomp-launcher-macOS.zip
-      - name: Recompile + package game (only when game/ is present)
-        if: hashFiles('game/exefs/main') != ''
-        run: |
-          . ./game.config
-          sh scripts/build.sh macos
-          sh scripts/package-mac.sh
       - uses: actions/upload-artifact@v4
         with:
           name: macos
@@ -97,13 +86,6 @@ jobs:
           make -C /tmp/hactool -j4 && mkdir -p tools && cp /tmp/hactool/hactool tools/
           cp -r /tmp/hactool /tmp/hactool-win && make -C /tmp/hactool-win clean >/dev/null; find /tmp/hactool-win -name '*.o' -delete; find /tmp/hactool-win -name '*.a' -delete
           make -C /tmp/hactool-win -j4 CC=x86_64-w64-mingw32-gcc && cp /tmp/hactool-win/hactool.exe tools/
-      - name: Recompile + package game (only when game/ is present)
-        if: hashFiles('game/exefs/main') != ''
-        run: |
-          sh scripts/build.sh linux
-          sh scripts/package-linux.sh
-          CC=x86_64-w64-mingw32-gcc sh scripts/build.sh win64
-          sh scripts/package-win.sh
       - uses: actions/upload-artifact@v4
         with:
           name: linux-windows
@@ -136,6 +118,5 @@ jobs:
             artifacts/**/*.tar.gz
             artifacts/**/*.AppImage
           body: |
-            SwitchRecomp release. You need your own dump of the game:
-            the launcher/release setup extracts it from your NSP + prod.keys at
-            install time (see README). No game data is included.
+            Launcher bundle: unzip, drop recompiled games into games/ (or use Recompile
+            from your own dumps), and play. No game data is included.
