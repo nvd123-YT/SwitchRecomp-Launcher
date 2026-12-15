@@ -21,6 +21,7 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/SciresM/hactool.git /tmp/hactool
           cp /tmp/hactool/config.mk.template /tmp/hactool/config.mk
+          git -C /tmp/hactool apply "$GITHUB_WORKSPACE/engine/patches/hactool-bktr-layout.patch" || true
           make -C /tmp/hactool -j4 && mkdir -p tools && cp /tmp/hactool/hactool tools/
       - name: Build runtime (sdl2)
         run: python3 engine/switchrecomp.py --build-runtime --target macos --backend sdl2 --cc clang
@@ -83,6 +84,7 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/SciresM/hactool.git /tmp/hactool
           cp /tmp/hactool/config.mk.template /tmp/hactool/config.mk
+          git -C /tmp/hactool apply "$GITHUB_WORKSPACE/engine/patches/hactool-bktr-layout.patch" || true
           make -C /tmp/hactool -j4 && mkdir -p tools && cp /tmp/hactool/hactool tools/
           cp -r /tmp/hactool /tmp/hactool-win && make -C /tmp/hactool-win clean >/dev/null; find /tmp/hactool-win -name '*.o' -delete; find /tmp/hactool-win -name '*.a' -delete
           make -C /tmp/hactool-win -j4 CC=x86_64-w64-mingw32-gcc && cp /tmp/hactool-win/hactool.exe tools/
